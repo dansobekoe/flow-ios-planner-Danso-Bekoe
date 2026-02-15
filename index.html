@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow iOS Planner</title>
+<style>
+:root {
+  --accent1:#38bdf8; --accent2:#6366f1; --accent3:#f472b6; --accent4:#fbbf24;
+  --glass-bg: rgba(255,255,255,0.12); --glass-border: rgba(255,255,255,0.35);
+  --glass-shadow:0 24px 60px rgba(0,0,0,0.35); --text-main:#f9fafb; --text-muted:#9ca3af;
+  --radius-lg:28px; --transition-fast:0.18s ease-out;
+}
+body,*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Poppins",sans-serif;}
+body{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(135deg,#667eea,#764ba2);}
+.bg-gradient{position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at top left, #a855f7, transparent 55%),radial-gradient(circle at bottom right, #1d4ed8, transparent 55%),linear-gradient(135deg,#0f172a,#020617);}
+body::before{content:"";position:fixed;inset:-40%;background:radial-gradient(circle at 20% 20%, rgba(244,244,245,0.15), transparent 60%),radial-gradient(circle at 80% 80%, rgba(56,189,248,0.18), transparent 55%);opacity:0.7;z-index:-1;}
+.glass{background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%);border-radius:var(--radius-lg);}
+.app-header{margin:16px auto 8px;max-width:1100px;width:calc(100% - 32px);padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-radius:999px;}
+.app-title-group{display:flex;flex-direction:column;}
+.app-title{margin:0;font-size:1.1rem;font-weight:600;}
+.today-label{margin:2px 0 0;font-size:0.78rem;color:var(--text-muted);}
+.app-main{flex:1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr);gap:18px;max-width:1100px;width:calc(100% - 32px);margin:6px auto 28px;}
+.card{padding:18px;border-radius:var(--radius-lg);}
+.btn{border:none;outline:none;cursor:pointer;border-radius:999px;padding:7px 15px;font-size:0.82rem;font-weight:500;color:var(--text-main);background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.3);transition:all var(--transition-fast);}
+.btn:hover{background:rgba(15,23,42,0.85);transform:translateY(-1px);box-shadow:0 10px 25px rgba(15,23,42,0.45);}
+.nav-btn{width:28px;height:28px;border-radius:999px;background:rgba(15,23,42,0.7);color:var(--text-main);display:flex;align-items:center;justify-content:center;font-size:0.9rem;border:1px solid rgba(148,163,184,0.35);cursor:pointer;transition:all var(--transition-fast);}
+.nav-btn:hover{background:rgba(15,23,42,0.9);transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,23,42,0.4);}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);font-size:0.72rem;text-transform:uppercase;color:var(--text-muted);gap:4px;}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:4px;}
+.calendar-day{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:0.8rem;border-radius:16px;cursor:pointer;position:relative;color:#e5e7eb;background:rgba(15,23,42,0.35);border:1px solid transparent;transition:all var(--transition-fast);}
+.calendar-day.other-month{opacity:0.3;}
+.calendar-day:hover{background:rgba(15,23,42,0.7);transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,0.5);}
+.calendar-day.today{border:2px solid var(--accent1);box-shadow:0 0 0 1px rgba(56,189,248,0.4);}
+.calendar-day.selected{background:radial-gradient(circle at top left, rgba(56,189,248,0.25), rgba(15,23,42,0.85));border-color:var(--accent1);color:#f9fafb;box-shadow:0 12px 26px rgba(56,189,248,0.45);}
+.tasks-card{display:flex;flex-direction:column;gap:10px;min-height:260px;}
+.tasks-list{list-style:none;margin:4px 0 8px;padding:0;max-height:320px;overflow-y:auto;}
+.task-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;margin-bottom:6px;border-radius:16px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.4);transition:all var(--transition-fast);}
+.task-left{display:flex;align-items:center;gap:8px;grid-column:1/3;}
+.task-checkbox{width:18px;height:18px;border-radius:999px;border:2px solid rgba(148,163,184,0.8);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all var(--transition-fast);}
+.task-checkbox.completed{border-color:var(--accent1);background:radial-gradient(circle at top left, #22d3ee,#6366f1);}
+.task-text-group{display:flex;flex-direction:column;}
+.task-title{font-size:0.85rem;margin:0;}
+.task-title.completed{text-decoration:line-through;color:var(--text-muted);}
+.task-meta{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:0.7rem;color:var(--text-muted);}
+.priority-pill{padding:1px 8px;border-radius:999px;font-size:0.7rem;}
+.priority-low{background:rgba(34,197,94,0.2);color:#bbf7d0;}
+.priority-medium{background:rgba(245,158,11,0.2);color:#fed7aa;}
+.priority-high{background:rgba(239,68,68,0.25);color:#fecaca;}
+.task-actions{display:flex;align-items:center;gap:6px;}
+.icon-btn{border:none;cursor:pointer;width:26px;height:26px;border-radius:999px;background:rgba(15,23,42,0.9);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:0.76rem;transition:all var(--transition-fast);}
+.icon-btn:hover{background:rgba(15,23,42,1);color:#e5e7eb;transform:translateY(-1px);}
+.fab{position:fixed;bottom:20px;right:20px;width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#e5f8ff;background:radial-gradient(circle at top left, rgba(56,189,248,0.45), rgba(15,23,42,0.9));box-shadow:0 16px 45px rgba(15,23,42,0.75);border:1px solid var(--glass-border);cursor:pointer;transition:all var(--transition-fast);}
+.fab:hover{transform:translateY(-2px);box-shadow:0 20px 60px rgba(15,23,42,0.9);}
+@media(max-width:900px){.app-main{grid-template-columns:1fr;}}
+@media(max-width:640px){.app-header{flex-direction:column;align-items:flex-start;border-radius:22px;}}
+</style>
+<body>
+<div class="bg-gradient"></div>
+<header class="app-header glass">
+  <div class="app-title-group">
+    <h1 class="app-title">Flow iOS Planner</h1>
+    <p id="today-label" class="today-label"></p>
+  </div>
+  <button id="today-btn" class="btn">Today</button>
+</header>
+<main class="app-main">
+<section class="card calendar-card glass">
+  <header class="calendar-header">
+    <button id="prev-month" class="nav-btn">&lt;</button>
+    <div class="month-year">
+      <span id="month-name"></span>
+      <span id="year-number"></span>
+    </div>
+    <button id="next-month" class="nav-btn">&gt;</button>
+  </header>
+  <div class="weekdays">
+    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+  </div>
+  <div id="calendar-grid" class="calendar-grid"></div>
+</section>
+<section class="card tasks-card glass">
+  <div>
+    <p id="selected-date-long">Select a date</p>
+  </div>
+  <ul id="tasks-list" class="tasks-list"></ul>
+  <form id="task-form" class="task-form">
+    <input type="text" id="task-input" placeholder="Task title..." required />
+    <div style="display:flex;gap:6px;margin-top:6px;">
+      <input type="time" id="start-time" required/>
+      <input type="time" id="end-time" required/>
+    </div>
+    <select id="priority-select" style="margin-top:6px;">
+      <option value="low">Low Priority</option>
+      <option value="medium" selected>Medium Priority</option>
+      <option value="high">High Priority</option>
+    </select>
+    <button type="submit" class="btn" style="margin-top:6px;">Add Task</button>
+  </form>
+</section>
+<button class="fab">+</button>
+
+<script>
+const state={currentMonth:null,currentYear:null,selectedDate:null,tasks:{}};
+const todayLabel=document.getElementById("today-label");
+const monthName=document.getElementById("month-name");
+const yearNumber=document.getElementById("year-number");
+const calendarGrid=document.getElementById("calendar-grid");
+const selectedDateLong=document.getElementById("selected-date-long");
+const tasksList=document.getElementById("tasks-list");
+const taskForm=document.getElementById("task-form");
+const taskInput=document.getElementById("task-input");
+const prioritySelect=document.getElementById("priority-select");
+const startTime=document.getElementById("start-time");
+const endTime=document.getElementById("end-time");
+const fab=document.querySelector(".fab");
+
+function formatDateKey(date){return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");}
+function formatHumanDate(date){return date.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
+function loadTasks(){state.tasks=JSON.parse(localStorage.getItem("plannerTasks")||"{}");}
+function saveTasks(){localStorage.setItem("plannerTasks",JSON.stringify(state.tasks));}
+function renderSelectedDate(){if(!state.selectedDate) return;selectedDateLong.textContent=formatHumanDate(state.selectedDate);}
+function renderCalendar(){calendarGrid.innerHTML="";const month=state.currentMonth;const year=state.currentYear;const firstDay=new Date(year,month,1);const lastDay=new Date(year,month+1,0);const firstWeekday=(firstDay.getDay()+6)%7;const daysInMonth=lastDay.getDate();const prevMonth=month===0?11:month-1;const prevYear=month===0?year-1:year;const lastDayPrevMonth=new Date(prevYear,prevMonth+1,0).getDate();let dayNumber=1;let nextMonthDay=1;for(let i=0;i<42;i++){const cell=document.createElement("button");cell.classList.add("calendar-day");let cellDay,cellMonth=month,cellYear=year,isOther=false;if(i<firstWeekday){cellDay=lastDayPrevMonth-firstWeekday+1+i;cellMonth=prevMonth;cellYear=prevYear;isOther=true;}else if(dayNumber<=daysInMonth){cellDay=dayNumber++;}else{const nextMonth=month===11?0:month+1;const nextYear=month===11?year+1:year;cellDay=nextMonthDay++;cellMonth=nextMonth;cellYear=nextYear;isOther=true;}const cellDate=new Date(cellYear,cellMonth,cellDay);cell.textContent=cellDay;if(isOther) cell.classList.add("other-month");const today=new Date();if(cellDate.getFullYear()===today.getFullYear()&&cellDate.getMonth()===today.getMonth()&&cellDate.getDate()===today.getDate()) cell.classList.add("today");if(state.selectedDate&&cellDate.getFullYear()===state.selectedDate.getFullYear()&&cellDate.getMonth()===state.selectedDate.getMonth()&&cellDate.getDate()===state.selectedDate.getDate()) cell.classList.add("selected");cell.addEventListener("click",()=>{state.selectedDate=cellDate;renderCalendar();renderSelectedDate();renderTasks();});calendarGrid.appendChild(cell);}}
+
+function renderTasks(){
+  tasksList.innerHTML="";
+  if(!state.selectedDate) return;
+  const key=formatDateKey(state.selectedDate);
+  if(!state.tasks[key]) state.tasks[key]=[];
+  state.tasks[key].sort((a,b)=>a.start.localeCompare(b.start));
+  if(!state.tasks[key].length){tasksList.innerHTML="<p style='color:#9ca3af;font-size:0.82rem'>No tasks</p>";return;}
+  state.tasks[key].forEach((task,i)=>{
+    const li=document.createElement("li");
+    li.className="task-item";
+    const left=document.createElement("div");
+    left.className="task-left";
+    const checkbox=document.createElement("button");
+    checkbox.className="task-checkbox";if(task.completed) checkbox.classList.add("completed");
+    checkbox.addEventListener("click",()=>{task.completed=!task.completed;saveTasks();renderTasks();});
+    const textGroup=document.createElement("div");
+    textGroup.className="task-text-group";
+    const title=document.createElement("p");
+    title.className="task-title";title.textContent=task.title;if(task.completed) title.classList.add("completed");
+    const meta=document.createElement("div");meta.className="task-meta";
+    const priority=document.createElement("span");priority.className="priority-pill";
+    if(task.priority==="low"){priority.classList.add("priority-low");priority.textContent="Low";}
+    else if(task.priority==="high"){priority.classList.add("priority-high");priority.textContent="High";}
+    else {priority.classList.add("priority-medium");priority.textContent="Medium";}
+    const time=document.createElement("span");time.textContent=`${task.start} - ${task.end}`;
+    meta.appendChild(priority);meta.appendChild(time);
+    textGroup.appendChild(title);textGroup.appendChild(meta);
+    left.appendChild(checkbox);left.appendChild(textGroup);
+    li.appendChild(left);
+    tasksList.appendChild(li);
+  });
+}
+
+taskForm.addEventListener("submit",e=>{e.preventDefault();
+const title=taskInput.value.trim(),start=startTime.value,end=endTime.value,priority=prioritySelect.value;
+if(!title||!start||!end)return alert("Fill all fields");
+const key=formatDateKey(state.selectedDate);
+if(!state.tasks[key]) state.tasks[key]=[];
+state.tasks[key].push({title,start,end,priority,completed:false});
+saveTasks();renderTasks();
+taskInput.value="";startTime.value="";endTime.value="";
+taskInput.focus();});
+
+fab.addEventListener("click",()=>{taskInput.scrollIntoView({behavior:"smooth",block:"center"});taskInput.focus();});
+
+document.getElementById("today-btn").addEventListener("click",()=>{
+  const now=new Date();state.currentMonth=now.getMonth();state.currentYear=now.getFullYear();state.selectedDate=now;
+  renderCalendar();renderSelectedDate();renderTasks();
+});
+
+document.getElementById("prev-month").addEventListener("click",()=>{if(state.currentMonth===0){state.currentMonth=11;state.currentYear--;}else state.currentMonth--;renderCalendar();});
+document.getElementById("next-month").addEventListener("click",()=>{if(state.currentMonth===11){state.currentMonth=0;state.currentYear++;}else state.currentMonth++;renderCalendar();});
+
+function init(){const now=new Date();state.currentMonth=now.getMonth();state.currentYear=now.getFullYear();state.selectedDate=now;todayLabel.textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});loadTasks();renderCalendar();renderSelectedDate();renderTasks();}
+init();
+</script>
+</body>
+</html>
